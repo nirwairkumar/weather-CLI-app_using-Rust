@@ -33,8 +33,14 @@ struct Wind {
     speed: f64, // Wind speed in meters per second
 }
 
+// Struct to represent error responses from OpenWeatherMap API
+#[derive(Deserialize, Debug)]
+struct ApiError {
+    message: String,
+}
+
 // Function to get weather information from OpenWeatherMap API
-fn get_weather_info(city: &str, country_code: &str, api_key: &str) -> Result<WeatherResponse, reqwest::Error> {
+fn get_weather_info(city: &str, country_code: &str, api_key: &str) -> Result<WeatherResponse, String> {
     // Constructing the URL for API request
     let url = format!(
         "http://api.openweathermap.org/data/2.5/weather?q={},{}&units=metric&appid={}",
@@ -42,11 +48,23 @@ fn get_weather_info(city: &str, country_code: &str, api_key: &str) -> Result<Wea
     );
 
     // Sending a blocking GET request to the API endpoint
-    let response = reqwest::blocking::get(&url)?;
+    let response = minreq::get(&url).send().map_err(|e| e.to_string())?;
+
+    // Check if the response was successful (HTTP status code 200)
+    if response.status_code != 200 {
+        let body = response.as_str().unwrap_or("Unknown error");
+        if let Ok(api_err) = serde_json::from_str::<ApiError>(body) {
+            return Err(api_err.message);
+        } else {
+            return Err(format!("Server returned error status {}: {}", response.status_code, body));
+        }
+    }
+
     // Parsing the JSON response into WeatherResponse struct
-    let response_json = response.json::<WeatherResponse>()?;
+    let response_json = response.json::<WeatherResponse>().map_err(|e| e.to_string())?;
     Ok(response_json) // Returning the deserialized response
 }
+
 
 // Function to display weather information
 fn display_weather_info(response: &WeatherResponse) {
