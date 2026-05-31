@@ -1,5 +1,5 @@
 use std::io;
-use serd::Deserialize;
+use serde::Deserialize;
 use colored::*;
 
 // Struct to desierialize the JSON respons from openweather API
@@ -59,17 +59,88 @@ fn display_weather_info(response: &WeatherResponse){
         >Wind Speed: {:.1} m/s",
         response.name,
         description,
-        // this is a function to get temp emoji
+        get_temp_emoji(temperature),// this is a function to get temp emoji
         temperature,
         humidity,
         pressure,
         wind_speed,
     );
 
+    // Coloring the weather text based on weather conditions
+    let weather_text_colored: coloredString = match description.as_str(){
+        "clear sky" => weather_text.bright_yellow(),
+        "few clouds" | "scattered clouds" | "broken clouds" => weather_text.bright_blue(),
+        "overcast clouds" | "mist" | "haze" | "smoke" | "sand" | "dust" | "fog" | "squalls" => weather_text.dimmed(),
+        "shower rain" | "rain" | "thunderstorm" | "snow" => weather_text.bright_clay(),
+        _ => weather_text.normal(),
+    };
+    
+    // Print the colored weather information
+    println!("{}", weather_text_colored);
+
+}
+
     // Function to get emoji based on temperature
     fn get_temp_emoji(temperature: f64) -> &'static str{
         if temperature < 0.0{
-            ""
+            "❄️"
+        } else if temperature >= 0.0 && temperature<10.0{
+            "💭"
+        } else if temperature >= 10.0 && temperature<20.0{
+            "🌥️"
+        } else if temperature >= 20.0 && temperature<30.0{
+            "🌤️"
+        } else {
+            "🔥"
         }
     }
-}
+
+
+    fn main(){
+        println!("{}", "Welcome to Weather Station!".bright_yellow())
+        loop{
+            // Reading City
+            println!("{}", "Please enter the name of the city:".bright_green());
+            let mut city = String::new();
+            io::stdin().read_line(&mut city).expect("Failed to read input!");
+            let city: &str = city.trim();
+
+            // Reading Country
+            println!("{}", "Please enter the country code (e.g., US for United States):".bright_green());
+            let mut country_code = String::new();
+            io::stdin().read_line(&mut country_code).expect("Failed to read input");
+            let country_code = country_code.trim();
+
+
+            // Get your API key from OpenWeatherMap
+            let api_key = "8d660fe69f1ac874527cfc240555d9d7";
+
+            // Calliing the function to fatch weather information
+            match get_weather_info(&city, &country_code, api_key){
+                Ok(respons) => {
+                    display_weather_info(&respons); // Displaying weather information
+                }
+                Err(err) => {
+                    eprintln!("Error: {}", err); // Printing error message in case of failure.
+                }
+            }
+
+            println!("{}", "Do you want to search for weather in another city? (yes/no):".bright_green()); // Prompting user to continue or exit
+            let mut input = String::new();
+            io::stdin().read_line(&mut input).expect("Failed to read input"); // Reading user input for continuation
+            let input = input.trim().to_lowercase();
+
+            if input != "yes" {
+                println!("Thank you for using our software!");
+                break; // Exiting the loop if user doesn't want to continue
+            }
+
+
+
+
+
+        }
+
+
+
+    }
