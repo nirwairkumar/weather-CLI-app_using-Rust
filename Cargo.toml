@@ -1,0 +1,11 @@
+[package]
+name = "weather-CLI-app_using-Rust"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+
+reqwest = {version= "0.11", feature=["blocking", "json"]}
+serde = {version = "1.0", features=["dervive"]}
+serd_json = "1.0"
+colored = "2.0"
